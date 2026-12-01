@@ -83,7 +83,7 @@ task is left fresh for the user. Never leave the solution applied.
 ## Local environment facts
 
 - Namespaces already used by earlier questions: `mercury` (q01), `venus`/`mars`
-  (q02), `saturn` (q03), `jupiter`/`europa`/`ganymede` (q04), `titan` (q05; also PVs `ledger-pv`/`archive-pv`, node dir `/srv/titan`). Pick a fresh one for each new question.
+  (q02), `saturn` (q03), `jupiter`/`europa`/`ganymede` (q04), `titan` (q05; also PVs `ledger-pv`/`archive-pv`, node dir `/srv/titan`), `callisto` (q06; verify uses temp ns `q06-client`). Pick a fresh one for each new question.
 - Single-node **k3s v1.34** (`kubectl` context `default`). Its NetworkPolicy
   controller is active, so policies are enforced.
 - `busybox:stable` is cached locally. Prefer it for test workloads
@@ -110,6 +110,7 @@ task is left fresh for the user. Never leave the solution applied.
 | 03 | Broken liveness/readiness probes, startupProbe | Troubleshooting |
 | 04 | RBAC: ServiceAccount, ClusterRole + RoleBindings, token automount | Cluster Architecture |
 | 05 | Static PV + PVC binding, decoy PV, immutable PVC | Storage |
+| 06 | Service selector/targetPort troubleshooting + Ingress | Services & Networking |
 
 (`exam-practice/README.md` is the source of truth; keep both in sync.)
 
@@ -117,5 +118,5 @@ CKA curriculum weights: Troubleshooting 30%, Cluster Architecture/Installation/
 Configuration 25%, Services & Networking 20%, Workloads & Scheduling 15%,
 Storage 10%. Domains not covered yet: **Cluster
 Architecture** beyond RBAC (Helm/Kustomize, CRDs/operators), **Storage** beyond static PV/PVC (StorageClass,
-volume expansion). Also uncovered: Gateway API/Ingress, HPA, PriorityClass,
+volume expansion). Also uncovered: Gateway API (CRDs installed, but Traefik's Gateway provider is off), HPA, PriorityClass,
 scheduling (taints/affinity), and CoreDNS.

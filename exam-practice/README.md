@@ -48,3 +48,4 @@ Questions are numbered across both practice repos. q01 and q02 live in
 | 03 | Broken liveness/readiness, startupProbe | Troubleshooting        | ~7%    | Health Probe (`foundational/cn4_HealthProbe`) |
 | 04 | RBAC: ServiceAccount, ClusterRole + RoleBindings | Cluster Architecture | ~7%    | Access Control (`security/AccessControl`) |
 | 05 | Static PV + PVC binding (decoy PV, immutable PVC) | Storage | ~7%    | Stateful Service (`behavioral/StatefulService`) |
+| 06 | Service selector/targetPort fix + Ingress (host, Prefix paths) | Services & Networking | ~7%    | Service Discovery (`behavioral/ServiceDiscovery`) |
