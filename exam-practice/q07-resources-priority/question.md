@@ -3,9 +3,8 @@
 > **Context**
 > You must connect to the correct host. Failure to do so may result in a zero score.
 > `[candidate@base] $ ssh cka-node07`
-> *(Practice note: just use your local cluster — run `./setup.sh` first.
-> Wherever the task says `/opt/course/7/`, write to `course/7/` inside this
-> question's folder instead.)*
+> *(Practice note: just use your local cluster — run `./setup.sh` first, and
+> work from inside this question's folder: `setup.sh` creates `course/7/` there.)*
 
 ---
 
@@ -17,7 +16,7 @@ by the platform team, which has put resource constraints in place there.
 
 1. Find out what prevents the Pods of Deployment `ingest` from being created.
    Write the **kind** and **name** of the resource responsible into the file
-   `/opt/course/7/blocker`, in the format `Kind/name`
+   `course/7/blocker`, in the format `Kind/name`
    (e.g. `ConfigMap/app-config`).
 
 2. Fix Deployment `ingest` so that all of its `3` replicas are running. The
@@ -29,7 +28,7 @@ by the platform team, which has put resource constraints in place there.
    other Pods. Configure Deployment `ingest` to use it. All Pods of `ingest`
    must end up running with this PriorityClass.
 
-4. Write a command into `/opt/course/7/pods.sh` that lists **all** Pods in
+4. Write a command into `course/7/pods.sh` that lists **all** Pods in
    namespace `amalthea` with exactly these three columns, using `kubectl`
    custom columns:
 

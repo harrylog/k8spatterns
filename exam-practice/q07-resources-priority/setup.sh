@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 NS=amalthea
 kubectl delete namespace "$NS" --ignore-not-found --wait=true >/dev/null
 kubectl delete priorityclass amalthea-high --ignore-not-found >/dev/null
-rm -rf course && mkdir -p course/7          # stands in for /opt/course/7 on the exam
+rm -rf course && mkdir -p course/7          # answer files (the exam would use /opt/course/7)
 kubectl create namespace "$NS" >/dev/null
 
 kubectl apply -f - >/dev/null <<'YAML'

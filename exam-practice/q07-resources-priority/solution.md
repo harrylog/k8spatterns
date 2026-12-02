@@ -151,8 +151,9 @@ no PriorityClass, so Part 3 isn't done.
 ```bash
 kubectl -n amalthea get events --field-selector reason=FailedCreate -o custom-columns=MSG:.message | tail -1
 kubectl -n amalthea get limitrange
-echo "LimitRange/amalthea-limits" > /opt/course/7/blocker     # practice: course/7/blocker
-cat /opt/course/7/blocker
+cd ~/Downloads/k8s\ books/k8spatterns/exam-practice/q07-resources-priority   # work from the question folder
+echo "LimitRange/amalthea-limits" > course/7/blocker
+cat course/7/blocker
 ```
 
 ### Part 3 first: create the PriorityClass
@@ -271,10 +272,10 @@ kubectl -n amalthea get deploy ingest     # UP-TO-DATE must be 3, not just READY
 ### Part 4: pods.sh
 
 ```bash
-cat > /opt/course/7/pods.sh <<'EOF2'
+cat > course/7/pods.sh <<'EOF2'
 kubectl -n amalthea get pod -o custom-columns=NAME:.metadata.name,PRIORITY_CLASS:.spec.priorityClassName,MEM_REQUEST:.spec.containers[0].resources.requests.memory
 EOF2
-bash /opt/course/7/pods.sh
+bash course/7/pods.sh
 ```
 
 ```
@@ -377,7 +378,8 @@ bash course/7/pods.sh
   on a namespace with quotas.
 - `kubectl rollout pause` / `resume` turns several imperative changes into one
   rollout.
-- killer.sh and the real exam love "write X into /opt/course/N/file". Always
+- killer.sh and the real exam love "write X into /opt/course/N/file" (here:
+  `course/7/…` relative to the question folder, no leading `/`). Always
   `cat` the file afterwards. Wrong path or extra text = 0 points.
 
 ---

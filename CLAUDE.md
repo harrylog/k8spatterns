@@ -33,7 +33,7 @@ exam-practice/qNN-<topic>/
 └── cleanup.sh    # deletes everything the question created
 ```
 
-`exam-practice/**/q*.yaml` and `exam-practice/**/course/` (local stand-in for `/opt/course/N/` answer files) are gitignored. Those are the user's working files
+`exam-practice/**/q*.yaml` and `exam-practice/**/course/` are gitignored. Answer files a question asks for go in `course/N/` inside the question folder (created by setup.sh); write that relative path directly in question.md, **never `/opt/course/N/`** (the user has no write access to `/`). Those are the user's working files
 while solving, so never name a deliverable `qN.yaml`.
 
 ### question.md format

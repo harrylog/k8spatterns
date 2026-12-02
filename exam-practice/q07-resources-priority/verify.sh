@@ -3,7 +3,7 @@
 set -uo pipefail
 cd "$(dirname "$0")"
 NS=amalthea
-C=course/7                  # stands in for /opt/course/7
+C=course/7                  # answer files, relative to this folder
 pass=0; fail=0
 check() { if [ "$2" -eq 0 ]; then echo "  [PASS] $1"; pass=$((pass+1)); else echo "  [FAIL] $1"; fail=$((fail+1)); fi; }
 
