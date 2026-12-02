@@ -49,3 +49,4 @@ Questions are numbered across both practice repos. q01 and q02 live in
 | 04 | RBAC: ServiceAccount, ClusterRole + RoleBindings | Cluster Architecture | ~7%    | Access Control (`security/AccessControl`) |
 | 05 | Static PV + PVC binding (decoy PV, immutable PVC) | Storage | ~7%    | Stateful Service (`behavioral/StatefulService`) |
 | 06 | Service selector/targetPort fix + Ingress (host, Prefix paths) | Services & Networking | ~7%    | Service Discovery (`behavioral/ServiceDiscovery`) |
+| 07 | LimitRange / ResourceQuota troubleshooting, PriorityClass, custom-columns (killer.sh style) | Workloads & Scheduling | ~8%    | Predictable Demands (`foundational/ch2_PredictableDemands`) |
