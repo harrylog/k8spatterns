@@ -51,3 +51,4 @@ Questions are numbered across both practice repos. q01 and q02 live in
 | 06 | Service selector/targetPort fix + Ingress (host, Prefix paths) | Services & Networking | ~7%    | Service Discovery (`behavioral/ServiceDiscovery`) |
 | 07 | LimitRange / ResourceQuota troubleshooting, PriorityClass, custom-columns (killer.sh style) | Workloads & Scheduling | ~8%    | Predictable Demands (`foundational/ch2_PredictableDemands`) |
 | 08 | HPA (autoscaling/v2, CPU requests, scale-down behavior, conflicting HPA) | Workloads & Scheduling | ~6%    | Elastic Scale (`advanced/ElasticScale`) |
+| 09 | Kustomize overlay (namespace, labels, replicas, images, configMapGenerator merge) | Cluster Architecture | ~7%    | Immutable Configuration (`configuration/ImmutableConfiguration`) |

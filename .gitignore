@@ -18,3 +18,4 @@ hs_err_pid*
 # CKA practice working copies
 exam-practice/**/q*.yaml
 exam-practice/**/course/
+exam-practice/**/.base.sha256
