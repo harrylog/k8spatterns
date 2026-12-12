@@ -1,0 +1,209 @@
+
+※ recap: Question 10 (CRDs and aggregated RBAC) is written but not tested yet, because the cluster's namespaces are stuck in Terminating. Next, run `! sudo systemctl restart k3s`, then tell me so I can test q10 and set it up fresh. (turn off recaps in /config)
+
+❯ explain If metrics-server stays in CrashLoopBackOff after the restart, run    
+  kubectl -n kube-system delete pod -l                                          
+    k8s-app=metrics-server once.                                                
+                                                                                
+    what is metric server                                                       
+                                                                                
+    explain   Don't force-delete the namespaces by clearing their finalizers    
+  (the trick you'll find on Stack Overflow). It                                 
+    hides the real problem, and the cluster networking would still be broken    
+  for every question.                                                           
+                                                                                
+    why ?                                                                       
+                                                                                
+    explain   You have no /etc/rancher/k3s/config.yaml and no --node-ip flag,   
+  so k3s detects the new IP when it starts.                                     
+    on what does it affect ? what caused it ?                                   
+
+● 1. What metrics-server is
+
+  metrics-server is a small add-on (k3s installs it by default in kube-system)
+  that collects live CPU and memory usage for every node and Pod.
+
+   kubelet (every node) ── /metrics/resource ──┐   polled every ~15 s
+                                               ▼
+                                       metrics-server  (keeps the numbers in 
+  memory, no history)
+                                               │
+              registers APIService  v1beta1.metrics.k8s.io
+                                               │
+   kube-apiserver  /apis/metrics.k8s.io/... ───┘  (forwards those requests to 
+  metrics-server)
+         ▲
+         ├── kubectl top nodes / kubectl top pods
+         └── HPA controller  (q08: "CPU at 80% of requests → scale up")
+
+  It isn't a normal app. It plugs into the API server as an aggregated API: the
+  API server forwards everything under /apis/metrics.k8s.io to it. So when
+  metrics-server is down, a group of the Kubernetes API itself is down, and that
+  is what stalls your namespace deletions (see section 2).
+
+  Why it's in CrashLoopBackOff: at startup it reads a ConfigMap from the API
+  server (extension-apiserver-authentication, at https://10.43.0.1:443). That
+  call fails (connection refused), so it panics and exits. The kubelet restarts
+  it, it fails again, and the wait between restarts keeps doubling, up to 5
+  minutes.
+
+  Why delete the Pod after the k3s restart: once the network works again, the
+  existing Pod may be partway through one of those waits, up to 5 minutes.
+  Deleting it makes its Deployment create a fresh Pod right away, with no
+  waiting time and fresh network setup. Deleting a Pod that a Deployment owns is
+  always safe, because it simply gets replaced.
+
+  2. Why not force-delete the namespaces
+
+  How namespace deletion works
+
+  kubectl delete ns enceladus
+     │
+     ▼
+  ns.status.phase = Terminating,   ns.spec.finalizers = ["kubernetes"]
+     │
+     ▼
+  namespace controller:
+     for every API group the server serves (apps, batch, rbac, k8spatterns.com, 
+  metrics.k8s.io, ...):
+         list the objects in this namespace → delete them
+     all groups listed and empty?  ── yes → remove the "kubernetes" finalizer → 
+  namespace is gone
+                                   └─ no / can't list a group → retry, forever
+
+  A finalizer is a lock: the object can't disappear until whoever owns the lock
+  removes it. The controller can't list metrics.k8s.io, so it can't prove the
+  namespace is empty. It refuses to finish rather than risk leaving objects
+  behind. That's the DiscoveryFailed condition you saw.
+
+  The Stack Overflow trick
+
+  kubectl get ns X -o json | jq '.spec.finalizers=[]' | kubectl replace --raw 
+  /api/v1/namespaces/X/finalize -f -
+
+  This removes the lock by hand, and the namespace disappears. Why that's a bad
+  idea:
+
+  1. It treats the symptom, not the cause. The cause is "Pods can't reach the
+     API server". After the trick, metrics-server is still down, HPA (q08) still
+     doesn't work, every future setup.sh or cleanup.sh hangs again, and so does
+     everything listed in section 3.
+  2. It can leave orphaned objects. If the namespace really still had objects,
+     they stay in etcd with no visible namespace. If you later create a
+     namespace with the same name, they can come back unexpectedly. Here the
+     namespaces happen to be empty, but you'd be skipping the one safety check
+     that confirms that.
+  3. Exam habit: a stuck Terminating namespace is a classic troubleshooting
+     signal. Read its conditions (kubectl get ns X -o 
+     jsonpath='{.status.conditions}'); they name the real problem, here an
+     unavailable APIService. Fix that, and the namespace finishes by itself.
+
+  3. The node IP: what caused it and what it affects
+
+  Cause
+
+  Your laptop gets its IP from the router via DHCP. Around 2026-12-06/07,
+  judging by "restarted 2d9h ago" on the kube-system Pods, it came back (after a
+  reboot, a resume from sleep, or a router restart) with a different address:
+
+  before: 192.168.0.102     now: wlp0s20f3 (wifi)  192.168.0.101
+                                 enx… (wired)      192.168.0.100
+
+  k3s detects the node IP once, at startup, from the interface the default route
+  goes through. It doesn't notice when that address changes later. So k3s still
+  uses .102, an address that no longer exists on your machine.
+
+  What the node IP is used for
+
+                           node IP (detected at k3s start) = 192.168.0.102  
+  (stale)
+                                     │
+   ┌─────────────────────────────────┼──────────────────────────────────────────
+  ─────┐
+   │ Service default/kubernetes      │  ClusterIP 10.43.0.1:443  → endpoint 
+  .102:6443 │ ← the main problem
+   │ Node .status.addresses          │  InternalIP .102                         
+       │
+   │ kubelet address                 │  metrics-server scrapes .102:10250       
+       │
+   │ flannel (Pod network)           │  advertises .102 for Pod traffic         
+       │
+   │ API server certificate          │  valid for .102 (the new IP added on 
+  restart)  │
+   └────────────────────────────────────────────────────────────────────────────
+  ─────┘
+
+  Every Pod that talks to the API server uses 10.43.0.1 (the kubernetes
+  Service). kube-proxy forwards that address to the stale .102:6443, so the
+  connection fails.
+
+  Your kubectl still worked because your kubeconfig points at
+  https://127.0.0.1:6443, the local loopback address, which never changes. From
+  the outside the cluster looked healthy, while everything inside it was cut
+  off.
+
+  What breaks (anything in a Pod that uses the API)
+
+  ┌────────────────────────────┬────────────────────────────────────────────┐
+  │         Component          │                   Effect                   │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │ metrics-server             │ crash-loops → kubectl top and HPA (q08)    │
+  │                            │ dead, namespace deletions hang             │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │                            │ can't watch Services → DNS names for       │
+  │ CoreDNS                    │ Services created after the IP change don't │
+  │                            │  resolve; existing names keep working from │
+  │                            │  cache                                     │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │ Traefik                    │ can't watch Ingress objects → new Ingress  │
+  │                            │ rules (q06) are ignored                    │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │ local-path-provisioner     │ new PVCs on the local-path StorageClass    │
+  │                            │ stay Pending                               │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │ Your tests that call the   │ e.g. q04's curl API client fails           │
+  │ API from a Pod             │                                            │
+  ├────────────────────────────┼────────────────────────────────────────────┤
+  │ Operators/controllers in   │ stop working                               │
+  │ Pods                       │                                            │
+  └────────────────────────────┴────────────────────────────────────────────┘
+
+  Things that run inside k3s (scheduler, Deployment controller, namespace
+  controller) still run. That's why Pods still get created, but the add-ons
+  around them are broken.
+
+  Why "no config.yaml, no --node-ip" matters
+
+  Nothing pins the IP, so k3s detects it again on every start. That's why sudo 
+  systemctl restart k3s fixes it: the node gets .100 or .101, the kubernetes
+  endpoint is updated, and the add-ons recover.
+
+  To stop it from happening again, pick one:
+
+  ┌────────────────────────────────────┬────────────────────────────────────┐
+  │               Option               │               Effect               │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ DHCP reservation on your router    │ best: nothing changes in k3s       │
+  │ (always give this laptop .102)     │                                    │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │ node-ip: 192.168.0.10x in          │ only works with a reservation;     │
+  │ /etc/rancher/k3s/config.yaml       │ otherwise the pinned IP can vanish │
+  │                                    │  and break things worse            │
+  ├────────────────────────────────────┼────────────────────────────────────┤
+  │                                    │ fine for a practice laptop if you  │
+  │ Do nothing; restart k3s whenever   │ remember the symptom:              │
+  │ the IP changes                     │ CrashLoopBackOff in kube-system    │
+  │                                    │ plus namespaces stuck Terminating  │
+  └────────────────────────────────────┴────────────────────────────────────┘
+
+  You have two interfaces (wifi and wired), and k3s follows whichever the
+  default route uses. Switching between wifi and cable can therefore change the
+  IP too, even with a reservation for one of them.
+
+  Once you've run ! sudo systemctl restart k3s, tell me and I'll finish testing
+  q10 and set it up fresh for you.
+
+✻ Crunched for 40s · done 9:44
+
+❯ /export                                                                       
+  ⎿  Conversation copied to clipboard
